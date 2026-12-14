@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stepper clickable – خطة التنفيذ والأثر على كل خدمة</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2433;--muted:#667085;--line:#e4e7ec;--acc:#0b6b5d;--acc2:#e7f4f1;
+--ok:#067647;--okb:#ecfdf3;--part:#b54708;--partb:#fffaeb;--stop:#b42318;--stopb:#fef3f2;--dd:#5925dc;--ddb:#f4f3ff;--cc:#475467;--ccb:#f2f4f7}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;font-size:15px}
+header{background:var(--acc);color:#fff;padding:28px 32px}header h1{margin:0 0 6px;font-size:26px}header p{margin:0;opacity:.9}
+header code{background:rgba(255,255,255,.15);color:#fff}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:8px 24px;display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--acc);text-decoration:none;padding:4px 10px;border-radius:6px;font-size:14px}nav a:hover{background:var(--acc2)}
+main{max-width:1320px;margin:0 auto;padding:24px}section{margin-bottom:36px;scroll-margin-top:60px}h2{font-size:22px;border-bottom:2px solid var(--acc);padding-bottom:6px;margin-top:8px}
+h3{font-size:18px;margin:22px 0 8px}h4{margin:0 0 6px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:28px}.kpi span{color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:right}th{background:#f9fafb;font-weight:600}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12.5px;background:var(--ccb);color:var(--cc);white-space:nowrap}
+.tag.ok,.tag.g{background:var(--okb);color:var(--ok)}.tag.part,.tag.o{background:var(--partb);color:var(--part)}.tag.stop,.tag.r{background:var(--stopb);color:var(--stop)}.tag.dd{background:var(--ddb);color:var(--dd)}
+.file{font-family:Consolas,monospace;font-size:11.5px;color:var(--muted);direction:ltr;text-align:left;word-break:break-all}
+.small{font-size:13px;color:#344054;margin-top:4px}.muted{color:var(--muted);font-size:12.5px}.num{text-align:center;font-family:Consolas,monospace}
+code{font-family:Consolas,monospace;font-size:12.5px;background:#f2f4f7;padding:0 4px;border-radius:4px;direction:ltr;unicode-bidi:embed}
+.note{border:1px solid #fedf89;background:var(--partb);padding:10px 14px;border-radius:6px;margin:10px 0}
+.good{border:1px solid #abefc6;background:var(--okb);padding:10px 14px;border-radius:6px;margin:10px 0}
+.bad{border:1px solid #fecdca;background:var(--stopb);padding:10px 14px;border-radius:6px;margin:10px 0}
+ol.flow{counter-reset:f;list-style:none;padding:0}ol.flow li{counter-increment:f;position:relative;padding:8px 46px 8px 8px;margin:6px 0;background:#fff;border:1px solid var(--line);border-radius:8px}
+ol.flow li:before{content:counter(f);position:absolute;right:10px;top:8px;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;text-align:center;line-height:26px;font-size:13px}
+.mx td,.mx th{text-align:center;font-size:13px}.mx .cur{background:#eef4ff;color:#1849a9}.mx .yes{background:var(--okb);color:var(--ok)}.mx .no{background:var(--stopb);color:var(--stop)}.mx .fwd{color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:13px}
+.filters button.on{background:var(--acc);color:#fff;border-color:var(--acc)}.filters input,.filters select{border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px}
+.demo{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+.pb{display:flex;list-style:none;padding:0;margin:14px 0 18px;counter-reset:s}.pb li{flex:1;text-align:center;position:relative;font-size:13px;color:var(--muted);counter-increment:s;user-select:none}
+.pb li:before{content:counter(s);display:block;width:34px;height:34px;line-height:34px;margin:0 auto 6px;border-radius:50%;background:#e4e7ec;color:#475467;font-weight:600;position:relative;z-index:1}
+.pb li:after{content:"";position:absolute;top:17px;right:-50%;width:100%;height:3px;background:#e4e7ec}.pb li:first-child:after{display:none}
+.pb li.done:before{background:var(--acc);color:#fff}.pb li.done:after,.pb li.cur:after{background:var(--acc)}.pb li.cur:before{background:#fff;color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.pb li.reach:before{background:#cfe9e3;color:var(--acc)}
+.pb li.click{cursor:pointer;color:var(--acc)}.pb li.click:before{outline:2px dashed var(--acc);outline-offset:3px}.pb li.click:focus{outline:none}.pb li.click:focus:before{outline-style:solid}
+.stepbox{border:1px dashed var(--line);border-radius:10px;padding:14px;min-height:70px;background:#fcfcfd}
+.btns{display:flex;gap:8px;margin-top:12px}.btns button,.modes button{font:inherit;border-radius:8px;padding:6px 16px;cursor:pointer;border:1px solid var(--acc);background:#fff;color:var(--acc)}
+.btns button.primary,.modes button.on{background:var(--acc);color:#fff}.btns button:disabled{opacity:.4;cursor:default}
+.log{font-family:Consolas,"Segoe UI",monospace;font-size:12.5px;background:#101828;color:#d0d5dd;border-radius:8px;padding:10px;height:180px;overflow:auto;margin-top:12px}
+.log .w{color:#fdb022}.log .e{color:#f97066}.log .k{color:#75e0a7}
+</style></head><body>
+<header><h1>Stepper clickable: خطة التنفيذ والأثر على كل خدمة</h1>
+<p>تحويل الـ nodes بتاعة الـ stepper (<code>ul#progressbar</code>) لـ clickable في خدمات البوابة · اتعمل من الكود مباشرة · 2026-12-14</p></header>
+<nav><a href="#sum">الخلاصة</a><a href="#what">إيه اللي هيتعمل</a><a href="#demo">تجربة تفاعلية</a><a href="#back">الرجوع فقط</a><a href="#partial">الجزئي واللي مش هيتفعّل</a><a href="#full">التنقل الكامل</a><a href="#all">كل الخدمات (71)</a><a href="#excl">المستبعد</a><a href="#test">النشر والاختبار</a></nav>
+<main>
+<section id="sum"><h2>الخلاصة</h2>
+<div class="kpis">
+<div class="kpi"><b>71</b><span>صفحة فيها stepper (9 solutions)</span></div>
+<div class="kpi"><b style="color:var(--ok)">35</b><span>هتشتغل كامل بالرجوع فقط</span></div>
+<div class="kpi"><b style="color:var(--part)">4</b><span>جزئي</span></div>
+<div class="kpi"><b style="color:var(--stop)">2</b><span>المحرك هيقف فيها لوحده</span></div>
+<div class="kpi"><b style="color:var(--dd)">7</b><span>مستبعدة (عدد nodes ≠ خطوات)</span></div>
+<div class="kpi"><b>23</b><span>stepper عرض بس / استعلام</span></div>
+<div class="kpi"><b style="color:var(--acc)">1</b><span>WSP هتطلع (RM.NewMasterPage.wsp)</span></div>
+<div class="kpi"><b style="color:var(--acc)">0</b><span>صفحات خدمات هتتعدل</span></div>
+</div>
+<div class="two" style="margin-top:14px">
+<div class="card"><h4>✔ المقترح: الرجوع فقط (اللي اتفقنا عليه)</h4>
+<p>الـ node بيتداس عليه <b>بس لو خطوة اتعملت قبل الخطوة الحالية</b>. الضغط بيرجّع المستخدم لها، وكل الخطوات اللي بعدها بترجع "مش متعملة". عشان يكمل لازم يدوس <b>"التالي"</b> في كل خطوة من جديد، فالـ validation والتكامل والـ OTP يشتغلوا زي ما هم.</p>
+<p><b>التكلفة:</b> 4 ملفات في مشروع واحد، و WSP واحدة. مفيش أي WSP خدمة.</p></div>
+<div class="card"><h4>✖ البديل: التنقل الكامل (لورا ولقدّام)</h4>
+<p>المستخدم يقدر كمان يقفز <b>لقدّام</b> لخطوة كان وصلها قبل كده. ده معناه إن القفزة لازم تشغّل "التالي" بتاع كل خطوة في النص، وفي صفحات كتير "التالي" بيعمل OTP أو تكامل أو حفظ في الداتابيز.</p>
+<p><b>من الـ 48 صفحة اللي فيها خطوات فعلًا:</b> 9 بس تتعمل تلقائي من المركز، و7 محتاجين hook في WSP الخدمة، و17 ينفع فيهم القفز لحد خطوة الـ action بس، و11 مش منصوح فيهم. لو اتعملت لكل الصفحات: <b>27 WSP</b>.</p></div></div>
+</section>
+
+<section id="what"><h2>إيه اللي هيتعمل بالظبط</h2>
+<div class="card"><h4>مكان التعديل الوحيد</h4>
+<p>المشروع <code>D:\Zatca\Z.P.Portal\SC.SharePoint.Internet.RM.NewMasterPage\SC.SharePoint.Internet.Revamp.csproj</code> (جوه <code>ZATCAPortal.sln</code>)، والـ WSP: <code>RM.NewMasterPage.wsp</code>. الـ master بتاعه (<code>SCRevamp.master</code>) بيتحمّل في كل صفحات البوابة، فأي سكريبت فيه بيوصل لكل الخدمات.</p>
+<table><tr><th>#</th><th>الملف</th><th>التعديل</th></tr>
+<tr><td>1</td><td><code>1025\Scripts\zatcaRevamp\stepper-nav.js</code></td><td><b>ملف جديد</b>: المحرك (الشرح تحت).</td></tr>
+<tr><td>2</td><td><code>Modules\SCRevamp\SCRevamp.master</code></td><td>سطر تحميل السكريبت بعد <code>main.js</code> (سطر 431) مع <code>?v=1</code> عشان الكاش.</td></tr>
+<tr><td>3</td><td><code>1025\STYLES\zatcaRevamp\css\style.css</code></td><td>شكل الـ node اللي يتداس عليه بس: <code>cursor:pointer</code> و hover و focus (الكلاسات من الـ UI team).</td></tr>
+<tr><td>4</td><td><code>1033\STYLES\zatcaRevamp\css\style.css</code></td><td>نفس اللي فوق للإنجليزي.</td></tr></table>
+<div class="note"><b>تنبيه نشر:</b> الـ master جوه Module. لو اتعملّه customize على أي site collection، الـ deploy مش هيحدّثه. <b>البديل:</b> نحط الكود في آخر <code>main.js</code> المتحمّل أصلًا، فكل التعديل يبقى ملفات <code>_layouts</code> بتتحدّث مع الـ WSP من غير ما نلمس الـ master. العيب: مفيش <code>?v=</code>، فلازم الكاش يتمسح.</div></div>
+
+<h3>المحرك بيعمل إيه لما المستخدم يدوس على node</h3>
+<ol class="flow">
+<li><b>يتأكد إن الصفحة مؤهلة:</b> فيها <code>ul#progressbar</code>، وعدد الـ <code>li</code> = عدد الـ <code>fieldset</code>، ومش في الـ denylist، والـ kill switch مش مقفول. غير كده مابيعملش أي حاجة.</li>
+<li><b>يحدد الخطوة الحالية:</b> آخر <code>li.active</code> (بيشتغل مع الطريقتين: <code>done-step</code> أو <code>active</code> المتراكمة).</li>
+<li><b>يحدد الـ nodes اللي تتداس:</b> اللي ترتيبها <b>قبل</b> الحالية بس. يحط عليها <code>role="button"</code> و <code>tabindex="0"</code> و class للشكل، والحالية عليها <code>aria-current="step"</code>.</li>
+<li><b>المستخدم يدوس (ماوس أو Enter/Space):</b> المحرك يحسب الفرق. مثلًا من 4 لـ 2 = رجوع خطوتين.</li>
+<li><b>يدوّر على زرار "السابق" جوه الـ fieldset الظاهر بس:</b> <code>.action-button-previous, .previous, .step-back, [class*="btnPrevious"], [name="previous"]</code>. مش <code>btn-secondary</code>، لأنه مستخدم كمان في "حفظ كمسودة" و"إلغاء" و"رجوع" اللي بيمسح الـ Session.</li>
+<li><b>يتأكد إن الزرار مش postback:</b> يضغطه بس لو <code>type="button"</code>، أو <code>&lt;a&gt;</code> من غير <code>__doPostBack</code>، أو <code>asp:Button</code> الـ onclick بتاعه فيه <code>return false</code>. غير كده يقف.</li>
+<li><b>يضغط "السابق" ويستنى:</b> لحد ما الخطوة الحالية تقل فعلًا ومفيش animation شغال (<code>:animated</code>)، لأن صفحات كتير بتعمل animate لمدة 600ms. لو مفيش تغيير بعد حوالي 3 ثواني، يقف.</li>
+<li><b>يكرر</b> لحد ما يوصل للخطوة المطلوبة، أو يقابل خطوة مفيهاش "سابق" مسموح، فيقف عندها.</li>
+<li><b>بعد كل partial postback</b> (UpdatePanel) يعيد حساب الـ nodes، لأن الـ handler متسجّل بـ event delegation على <code>document</code>.</li></ol>
+<div class="good"><b>ليه الطريقة دي آمنة:</b> المحرك مابيعملش hide/show بنفسه. كل خطوة رجوع بتتعمل بزرار "السابق" بتاع الصفحة نفسها، فكل منطق الصفحة بيشتغل: الـ hidden fields (<code>hdnCurrStepIndex</code>، <code>hdnWizardStep</code>) والـ classes والـ animation. والمستخدم مش هيقدر يعمل بالـ node أي حاجة مايقدرش يعملها بإيده النهارده.</div>
+</section>
+
+<section id="demo"><h2>تجربة تفاعلية</h2>
+<p>stepper تجريبي بخمس خطوات. الانتقال من 2 لـ 3 بيبعت OTP (زي العضوية و RFS). امشي لقدّام، وبعدين دوس على node، وبدّل بين الطريقتين.</p>
+<div class="demo">
+<div class="modes"><button id="mBack" class="on">الرجوع فقط (المقترح)</button> <button id="mFull">التنقل الكامل</button></div>
+<ul class="pb" id="pb"><li>بيانات الطلب</li><li>بيانات المنشأة</li><li>التحقق (OTP)</li><li>المرفقات</li><li>الملخص</li></ul>
+<div class="stepbox" id="box"></div>
+<div class="btns"><button id="prev">السابق</button><button id="next" class="primary">التالي</button><button id="reset">إعادة</button></div>
+<div class="log" id="log"></div>
+<p class="small">الدوائر بالخط المتقطع = clickable. في "التنقل الكامل" الخطوات اللي اتوصلت قبل كده بتبان بلون فاتح وتقدر تقفز لها.</p>
+</div></section>
+
+<section id="back"><h2>الرجوع فقط: هيبقى إزاي بالظبط</h2>
+<div class="card"><h4>القواعد</h4><ul>
+<li>الـ node يبقى clickable <b>بس</b> لو قبل الخطوة الحالية. الخطوة الحالية واللي بعدها مش clickable أبدًا.</li>
+<li>لما يرجع لخطوة 2 مثلًا، الخطوات 3 و 4 و 5 بترجع "مش متعملة" (زرار "السابق" بتاع الصفحة هو اللي بيشيل <code>active</code> و <code>done-step</code>). يعني <b>مفيش أي طريقة يقفز لقدّام</b>.</li>
+<li>عشان يرجع للخطوة اللي كان فيها، لازم يدوس "التالي" في كل خطوة، فـ:
+<ul><li>الـ client validation (<code>Page_ClientValidate</code>) بيشتغل تاني على البيانات اللي ممكن يكون غيّرها.</li>
+<li>الـ postback والسيرفر بيشتغلوا تاني (بناء الملخص، المرفقات، ViewState).</li>
+<li>التكامل الخارجي والـ OTP بيتعملوا تاني لو الخطوة فيها كده.</li></ul></li>
+<li>البيانات اللي المستخدم كتبها في الخطوات بتفضل زي ما هي (الرجوع hide/show مش reload)، والمسودة اللي اتحفظت قبل كده مش بتتلغي، لأن المحرك مابيعملش أي postback.</li></ul></div>
+<h3>إيه اللي بيتعاد لما يرجع ويدوس "التالي" تاني (حسب نوع الخدمة)</h3>
+<table><tr><th>نوع "التالي"</th><th>أمثلة</th><th>اللي بيحصل لما يعدّي تاني</th><th>محتاج إجراء؟</th></tr>
+<tr><td><span class="tag g">🟢 client</span></td><td>الاستشارات الجمركية، مشاركة البيانات، الازدواج الضريبي، إتلاف/إعادة تصدير، تكامل المخلصين</td><td>validation بس. مفيش باك إند.</td><td>لا</td></tr>
+<tr><td><span class="tag o">🟠 postback</span></td><td>الإعفاء الحكومي، APA</td><td>السيرفر بيبني الـ state تاني (DataBind، الملخص). مفيش تكامل.</td><td>لا</td></tr>
+<tr><td><span class="tag r">🔴 OTP</span></td><td>العضوية (6)، RFS/TIR (3)، القرار المسبق، FBA، وكلاء الشحن، الاعتراضات العامة</td><td><b>OTP جديد بيتبعت.</b> ممكن يخبط في الـ rate limit (<code>IsAllowedToSendOTP</code>, <code>TrackIdentityOTPRequest</code>).</td><td>ده نفس اللي بيحصل النهارده بزرار "السابق". لو عايزين نمنعه: denylist للخطوات اللي قبل الـ OTP بعد ما يتأكد.</td></tr>
+<tr><td><span class="tag r">🔴 تكامل</span></td><td>الاسترداد (4)، التسوية (4)، الاعتراضات – عميل</td><td>استدعاء التكامل (Declaration، Nebras، CheckDelegation...) تاني.</td><td>لا. بس الاسترداد الموحّد الجمركي بيقفل حقول الخطوة 1 بعد الفحص، فالأفضل نحطها في الـ denylist.</td></tr>
+<tr><td><span class="tag r">🔴 حفظ</span></td><td>GRG (نسختين)</td><td>"التالي" في آخر خطوة = submit. بعده مفيش "سابق"، فالمحرك مش هيرجع.</td><td>لا، مقفولة تلقائي.</td></tr></table>
+</section>
+
+<section id="partial"><h2>الصفحات الجزئية واللي مش هتتفعّل</h2>
+<p>الجدول جوه كل كارت: الصف = الخطوة اللي المستخدم فيها، والعمود = الخطوة اللي عايز يروحها. ✓ = الـ node clickable، و ✗ = مش clickable وليه.</p>
+<div class="card"><h4>اجتماع المكلّف مع المراجع <span class="tag part">◐ جزئي</span></h4>
+<p class="file">D:\Zatca\TaxPayerMeetingWithAuditor\TaxPayerMeetingWithAuditor.SP\CONTROLTEMPLATES\TaxPayerMeetingWithAuditor\TaxPayer\AddRequest.ascx — TaxPayerMeetingWithAuditor.SP.wsp</p>
+<p><b>زرار "السابق":</b> من 3 لـ 2 client (<code>return false</code>). من 2 لـ 1 <code>asp:Button</code> من غير <code>return false</code>: بيشغّل الـ JS وبعدين partial postback مش مقصود.</p><p><b>اللي هيحصل:</b> وانت في الملخص (3) تقدر ترجع لـ 2. من 2 لـ 1 المحرك مش هيضغط لأن الزرار بيعمل postback. (الصفحة فيها أصلًا زرار "تعديل" في الملخص بيرجع لخطوة 1 أو 2.)</p><div style="overflow:auto"><table class="mx"><tr><th>انت في ↓ / عايز تروح ←</th><th>1<br><span class="muted">بيانات المكلّف</span></th><th>2<br><span class="muted">الفترات</span></th><th>3<br><span class="muted">الملخص</span></th></tr><tr><th>1 – بيانات المكلّف</th><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>2 – الفترات</th><td class="no">✗ "السابق" postback</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>3 – الملخص</th><td class="no">✗ "السابق" postback</td><td class="yes">✓ clickable</td><td class="cur">انت هنا</td></tr></table></div>
+<p class="small"><b>لو عايزينها كاملة:</b> "التالي" client، فممكن. ولو أضفنا <code>OnClientClick="return false;"</code> لزرار السابق 1 (في WSP الخدمة) الصفحة تبقى كاملة.</p></div><div class="card"><h4>الإدخال المؤقت بالدفتر – طلب جديد <span class="tag part">◐ جزئي</span></h4>
+<p class="file">D:\Zatca\TemporaryEntrybyCardBook\ZP.TemporaryEntrybyCardBook.SP\CONTROLTEMPLATES\TemporaryEntrybyCardBook\Client\AddRequest.ascx — ZP.TemporaryEntrybyCardBook.SP.wsp</p>
+<p><b>زرار "السابق":</b> الخطوات 2 لـ 5: "السابق" client (<code>return false</code>). 6 و 7 (OTP): مفيش "سابق". 8: زرار "رجوع" بيعمل <code>ClearSessions()</code> + redirect.</p><p><b>اللي هيحصل:</b> وانت في الخطوات 2 لـ 5 تقدر ترجع لأي خطوة قبلها. من خطوة 6 مفيش "سابق" فالـ nodes مقفولة تلقائي، وزرار "رجوع" في 8 مابيتضغطش لأنه postback.</p><div style="overflow:auto"><table class="mx"><tr><th>انت في ↓ / عايز تروح ←</th><th>1<br><span class="muted">بيانات المستورد</span></th><th>2<br><span class="muted">بيانات الدفتر</span></th><th>3<br><span class="muted">الخطوة 3</span></th><th>4<br><span class="muted">بيانات الوصول</span></th><th>5<br><span class="muted">الخطوة 5</span></th><th>6<br><span class="muted">تحقق الإيميل</span></th><th>7<br><span class="muted">تحقق الجوال</span></th><th>8<br><span class="muted">النتيجة</span></th></tr><tr><th>1 – بيانات المستورد</th><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>2 – بيانات الدفتر</th><td class="yes">✓ clickable</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>3 – الخطوة 3</th><td class="yes">✓ clickable</td><td class="yes">✓ clickable</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>4 – بيانات الوصول</th><td class="yes">✓ clickable</td><td class="yes">✓ clickable</td><td class="yes">✓ clickable</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>5 – الخطوة 5</th><td class="yes">✓ clickable</td><td class="yes">✓ clickable</td><td class="yes">✓ clickable</td><td class="yes">✓ clickable</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>6 – تحقق الإيميل</th><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>7 – تحقق الجوال</th><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="no">✗ مفيش "سابق"</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>8 – النتيجة</th><td class="no">✗ "السابق" = reset</td><td class="no">✗ "السابق" = reset</td><td class="no">✗ "السابق" = reset</td><td class="no">✗ "السابق" = reset</td><td class="no">✗ "السابق" = reset</td><td class="no">✗ "السابق" = reset</td><td class="no">✗ "السابق" = reset</td><td class="cur">انت هنا</td></tr></table></div>
+<p class="small"><b>لو عايزينها كاملة:</b> بعد خطوة 5 كل حاجة سيرفر و OTP. القفز لقدّام ممكن بين 1 و 5 بس.</p></div><div class="card"><h4>المسافر الدائم – بالجواز <span class="tag part">◐ جزئي</span></h4>
+<p class="file">D:\Zatca\FrequentTraveler\ZP.FrequentTraveler.SP\CONTROLTEMPLATES\ZATCA\Public\FrequentTraveler\AddByPassport.ascx — ZP.FrequentTraveler.SP.wsp</p>
+<p><b>زرار "السابق":</b> 2←3 و 1←2 client (<code>showPreviousStep</code>). من 4 (الملخص) لـ 3 postback (<code>step4BackBtn_Click</code>).</p><p><b>اللي هيحصل:</b> وانت في الخطوات 2 أو 3 تقدر ترجع. وانت في الملخص (4) الـ nodes مش هتتداس.</p><div style="overflow:auto"><table class="mx"><tr><th>انت في ↓ / عايز تروح ←</th><th>1<br><span class="muted">بيانات الجواز</span></th><th>2<br><span class="muted">الخطوة 2</span></th><th>3<br><span class="muted">المرفقات</span></th><th>4<br><span class="muted">الملخص</span></th></tr><tr><th>1 – بيانات الجواز</th><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>2 – الخطوة 2</th><td class="yes">✓ clickable</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>3 – المرفقات</th><td class="yes">✓ clickable</td><td class="yes">✓ clickable</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>4 – الملخص</th><td class="no">✗ "السابق" postback</td><td class="no">✗ "السابق" postback</td><td class="no">✗ "السابق" postback</td><td class="cur">انت هنا</td></tr></table></div>
+<p class="small"><b>لو عايزينها كاملة:</b> زي الهوية.</p></div><div class="card"><h4>المسافر الدائم – بالهوية <span class="tag part">◐ جزئي</span></h4>
+<p class="file">D:\Zatca\FrequentTraveler\ZP.FrequentTraveler.SP\CONTROLTEMPLATES\ZATCA\Public\FrequentTraveler\AddByNationalId.ascx — ZP.FrequentTraveler.SP.wsp</p>
+<p><b>زرار "السابق":</b> من 2 لـ 1 client. من 3 (الملخص) لـ 2 postback (<code>step3BackBtn_Click</code> بيعيد تهيئة المرفقات).</p><p><b>اللي هيحصل:</b> وانت في خطوة 2 تقدر ترجع لـ 1. وانت في الملخص (3) الـ nodes مش هتتداس، لأن "السابق" هناك postback والمحرك مابيضغطش postback.</p><div style="overflow:auto"><table class="mx"><tr><th>انت في ↓ / عايز تروح ←</th><th>1<br><span class="muted">بيانات المسافر</span></th><th>2<br><span class="muted">المرفقات</span></th><th>3<br><span class="muted">الملخص</span></th></tr><tr><th>1 – بيانات المسافر</th><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>2 – المرفقات</th><td class="yes">✓ clickable</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>3 – الملخص</th><td class="no">✗ "السابق" postback</td><td class="no">✗ "السابق" postback</td><td class="cur">انت هنا</td></tr></table></div>
+<p class="small"><b>لو عايزينها كاملة:</b> "التالي" سيرفر، فالقفز لقدّام محتاج hook في الصفحة (WSP الخدمة).</p></div><div class="card"><h4>التعرفة – طلب جهة حكومية <span class="tag stop">⛔ مش هيتفعّل</span></h4>
+<p class="file">Z.P.Gov.zip → Tarrif/ZP.Tarrif.SP/CONTROLTEMPLATES/Zatca/Gov/Tariff/GovUser/AddRequest.ascx — ZP.Tarrif.SP.wsp</p>
+<p><b>زرار "السابق":</b> "السابق" postback (<code>btnPreviousStep1_Click</code>, <code>btnPreviousStep2_Click</code>): بيرجّع البحث والبنود من الـ ViewState ويعمل <code>DataBind</code>.</p><p><b>اللي هيحصل:</b> المحرك مابيضغطش زرار postback، فالـ nodes مش هتتفعّل خالص في الصفحة دي.</p><div style="overflow:auto"><table class="mx"><tr><th>انت في ↓ / عايز تروح ←</th><th>1<br><span class="muted">البحث عن البنود</span></th><th>2<br><span class="muted">تفاصيل البنود</span></th><th>3<br><span class="muted">الملخص</span></th></tr><tr><th>1 – البحث عن البنود</th><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>2 – تفاصيل البنود</th><td class="no">✗ "السابق" postback</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>3 – الملخص</th><td class="no">✗ "السابق" postback</td><td class="no">✗ "السابق" postback</td><td class="cur">انت هنا</td></tr></table></div>
+<p class="small"><b>لو عايزينها كاملة:</b> محتاج hook في WSP الخدمة، والرجوع من 3 لـ 1 محتاج postback مرتين أو method جديدة.</p></div><div class="card"><h4>التسوية (الاستعلامات العامة) <span class="tag stop">⛔ مش هيتفعّل</span></h4>
+<p class="file">Z.P.Inquires.zip → PublicInquiries/Zatca.SP.PublicInquiries/WebParts/Settlement/NewSettlementRequest/NewSettlementRequestUserControl.ascx — Zatca.SP.PublicInquiries.wsp</p>
+<p><b>زرار "السابق":</b> "السابق" (<code>btnBack_Click</code>) بيعمل redirect لطلب جديد، يعني بيبدأ من الأول.</p><p><b>اللي هيحصل:</b> الـ nodes مش هتتفعّل. لو اتفعّلت هتبقى "ابدأ من الأول"، ومش ده المطلوب.</p><div style="overflow:auto"><table class="mx"><tr><th>انت في ↓ / عايز تروح ←</th><th>1<br><span class="muted">الاستعلام</span></th><th>2<br><span class="muted">الخطوة 2</span></th><th>3<br><span class="muted">الخطوة 3</span></th></tr><tr><th>1 – الاستعلام</th><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>2 – الخطوة 2</th><td class="no">✗ "السابق" = reset</td><td class="cur">انت هنا</td><td class="fwd">لقدّام = "التالي" بس</td></tr><tr><th>3 – الخطوة 3</th><td class="no">✗ "السابق" = reset</td><td class="no">✗ "السابق" = reset</td><td class="cur">انت هنا</td></tr></table></div>
+<p class="small"><b>لو عايزينها كاملة:</b> الرجوع نفسه reset.</p></div>
+<div class="card"><h4>تحويل الجزئي لكامل من غير WSP الخدمات (اختياري، مرحلة تانية)</h4>
+<p>المحرك ممكن يكمّل الرجوع <b>عبر postback</b>: يسجّل الخطوة المطلوبة في <code>sessionStorage</code>، يضغط زرار "السابق" اللي بيروح للسيرفر، وبعد ما الصفحة ترجع يكمّل. ده ينفع <b>بس</b> للزراير اللي الـ postback بتاعها آمن (مفيش داتابيز ولا تكامل): المسافر الدائم (من الملخص)، والتعرفة، واجتماع المكلّف. <b>مايتعملش أبدًا</b> للتسوية العامة ولزرار "رجوع" في الإدخال المؤقت، لأنهم بيعملوا reset. محتاج allowlist بأسماء الزراير، واختبار أطول.</p></div>
+</section>
+
+<section id="full"><h2>لو هنعمل التنقل كامل (لورا ولقدّام): هيبقى إزاي</h2>
+<div class="card"><h4>اللي لازم يتضاف على الرجوع فقط</h4><ol>
+<li><b>نحفظ أبعد خطوة وصلها</b> (max reached) في <code>sessionStorage</code> لكل صفحة، عشان تفضل بعد الـ postback.</li>
+<li><b>الـ nodes اللي تتداس:</b> أي خطوة لحد max reached، مش بس اللي قبل الحالية.</li>
+<li><b>القفز لقدّام = نضغط "التالي" بتاع الصفحة خطوة خطوة</b>، مش hide/show، عشان الـ validation يشتغل. لو validation وقع، نقف عند الخطوة دي.</li>
+<li><b>لو المستخدم غيّر أي بيانات</b> بعد ما رجع، max reached يرجع للخطوة الحالية، لأن الخطوات اللي بعدها اتبنت على بيانات قديمة (زي الملخص).</li>
+<li><b>"التالي" اللي postback:</b> الصفحة بتعمل reload، فالقفز لازم يكمّل بعد الـ postback، وكل خطوة = round trip للسيرفر.</li>
+<li><b>"التالي" اللي فيه action حقيقي (🔴):</b> القفز فوقه هيبعت OTP تاني، أو ينادي التكامل تاني، أو <b>يحفظ طلب مكرر</b> (GRG). ده لازم يتمنع: القفز لقدّام بيقف قبل خطوة الـ action، والمستخدم يكمّل بإيده.</li></ol></div>
+<div class="bad"><b>ليه مش منصوح بيه:</b> القفز لقدّام فوق خطوة سيرفر بيتخطّى قرارات السيرفر (validation، تكامل السجل، Nafath، OTP)، أو بيكررها. والمكسب الوحيد إن المستخدم يوفّر ضغطات "التالي" في الصفحات البسيطة، واللي أغلبها 2–3 خطوات أصلًا.</div>
+<h3>التنقل الكامل على كل صفحة</h3>
+<table><tr><th>الحالة</th><th>عدد الصفحات</th><th>المعنى</th><th>الـ WSPs</th></tr>
+<tr><td><span class="tag ok">تلقائي من المركز</span></td><td class="num">9</td><td>"التالي" client، فالمحرك يقدر يضغطه لقدّام.</td><td>نفس الـ WSP المركزية</td></tr>
+<tr><td><span class="tag part">محتاج hook</span></td><td class="num">7</td><td>"التالي" postback، أو عدد الـ nodes مختلف. محتاج كود في الصفحة نفسها.</td><td>WSP لكل خدمة</td></tr>
+<tr><td><span class="tag part">جزئي</span></td><td class="num">17</td><td>القفز لقدّام لحد خطوة الـ action بس (OTP / تكامل / حفظ).</td><td>المركزية + denylist بالخطوات</td></tr>
+<tr><td><span class="tag stop">مش منصوح</span></td><td class="num">11</td><td>كل انتقال تقريبًا فيه OTP أو تكامل، أو الرجوع نفسه reset.</td><td>—</td></tr></table>
+<p class="small">تفاصيل كل صفحة في العمود الأخير من جدول <a href="#all">كل الخدمات</a>.</p>
+</section>
+
+<section id="all"><h2>كل الخدمات (71 صفحة)</h2>
+<div class="filters"><span>الحالة بالرجوع فقط:</span>
+<button class="on" data-f="all">الكل (71)</button><button data-f="full">✅ كامل (35)</button><button data-f="partial">◐ جزئي (4)</button><button data-f="stop">⛔ مش هيتفعّل (2)</button><button data-f="D">↔ مستبعد (7)</button><button data-f="C">— عرض بس (23)</button>
+<select id="solf"><option value="">كل الـ solutions</option><option value="Public">Public (27)</option><option value="Z.P.Portal">Z.P.Portal (6)</option><option value="Z.P.Refund">Z.P.Refund (4)</option><option value="Z.P.Broker">Z.P.Broker (10)</option><option value="Z.P.FF">Z.P.FF (2)</option><option value="Z.P.Gov">Z.P.Gov (3)</option><option value="Z.P.Inquires">Z.P.Inquires (2)</option><option value="Z.P.MultiRole">Z.P.MultiRole (6)</option><option value="Z.P.O">Z.P.O (11)</option></select><input id="q" placeholder="بحث بالاسم أو الملف أو الـ WSP"></div>
+<div style="overflow:auto"><table id="t"><thead><tr><th style="min-width:260px">الخدمة / الملف</th><th>WSP</th><th>nodes/خطوات</th><th style="min-width:200px">"التالي" بيعمل إيه</th><th style="min-width:160px">زرار "السابق"</th><th style="min-width:220px">بالرجوع فقط (المقترح)</th><th style="min-width:200px">لو التنقل كامل</th></tr></thead>
+<tbody><tr data-s1="full" data-sol="Public">
+<td><b>RFS – طلب جديد</b><div class="file">D:\Zatca\RFSandTIR\Zatca.SP.RFSAndTIR\WebParts\Client\NewRFSRequest\NewRFSRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.RFSAndTIR.wsp</code><div class="muted">Public</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">1→2: MCI <code>GetCRDetails</code> وفحص حالة الخدمة و Nafath وإرسال OTP. 2→3: التحقق من OTP.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client. الرجوع لخطوة 1 معناه إن "التالي" هيعمل التكامل ويبعت OTP تاني.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">كل انتقال لقدّام فيه تكامل أو OTP، فالقفز لقدّام مش منصوح.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>RFS/TIR – تعديل طلب</b><div class="file">D:\Zatca\RFSandTIR\Zatca.SP.RFSAndTIR\WebParts\Client\EditRequet\EditRequetUserControl.ascx</div></td>
+<td><code>Zatca.SP.RFSAndTIR.wsp</code><div class="muted">Public</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">1→2: جلب الطلب من الداتابيز وإرسال كود (<code>SendCodeNotification</code>). 2→3: التحقق و <code>BindData</code>.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">زي RFS/TIR الجديد.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">زي RFS/TIR الجديد.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>TIR – طلب جديد</b><div class="file">D:\Zatca\RFSandTIR\Zatca.SP.RFSAndTIR\WebParts\Client\NewTIRRequest\NewTIRRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.RFSAndTIR.wsp</code><div class="muted">Public</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">1→2: MCI <code>GetCRDetails</code> وفحص حالة الخدمة و Nafath وإرسال OTP. 2→3: التحقق من OTP.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client. الرجوع لخطوة 1 معناه إن "التالي" هيعمل التكامل ويبعت OTP تاني.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">كل انتقال لقدّام فيه تكامل أو OTP، فالقفز لقدّام مش منصوح.</div></td></tr><tr data-s1="C" data-sol="Public">
+<td><b>أشعمات – طلب جديد</b><div class="file">D:\Zatca\Ashamat\ZP.Ashamat.SharePoint\CONTROLTEMPLATES\Zatca\Public\Ashamat\Applicant\CreateRequest.ascx</div></td>
+<td><code>ZP.Ashamat.SharePoint.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="partial" data-sol="Public">
+<td><b>اجتماع المكلّف مع المراجع</b><div class="file">D:\Zatca\TaxPayerMeetingWithAuditor\TaxPayerMeetingWithAuditor.SP\CONTROLTEMPLATES\TaxPayerMeetingWithAuditor\TaxPayer\AddRequest.ascx</div></td>
+<td><code>TaxPayerMeetingWithAuditor.SP.wsp</code><div class="muted">Public</div></td>
+<td class="num">3/3</td>
+<td><span class="tag g">🟢 client</span><div class="small">التنقل client. في خطوة 2 "إضافة فترة" بتنادي <code>eradService.GetTaxReturn</code>.</div></td>
+<td><span class="tag">مختلط ⚠</span><div class="small">من 3 لـ 2 client (<code>return false</code>). من 2 لـ 1 <code>asp:Button</code> من غير <code>return false</code>: بيشغّل الـ JS وبعدين partial postback مش مقصود.</div></td>
+<td><span class="tag part">◐ جزئي</span><div class="small">وانت في الملخص (3) تقدر ترجع لـ 2. من 2 لـ 1 المحرك مش هيضغط لأن الزرار بيعمل postback. (الصفحة فيها أصلًا زرار "تعديل" في الملخص بيرجع لخطوة 1 أو 2.)</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">"التالي" client، فممكن. ولو أضفنا <code>OnClientClick="return false;"</code> لزرار السابق 1 (في WSP الخدمة) الصفحة تبقى كاملة.</div></td></tr><tr data-s1="partial" data-sol="Public">
+<td><b>الإدخال المؤقت بالدفتر – طلب جديد</b><div class="file">D:\Zatca\TemporaryEntrybyCardBook\ZP.TemporaryEntrybyCardBook.SP\CONTROLTEMPLATES\TemporaryEntrybyCardBook\Client\AddRequest.ascx</div></td>
+<td><code>ZP.TemporaryEntrybyCardBook.SP.wsp</code><div class="muted">Public</div></td>
+<td class="num">9/9</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">من 5 لحد 8: بناء الطلب في <code>Session["RequestData"]</code>، وإرسال وتأكيد OTP للإيميل ثم الجوال، والسيرفر بيحدد الخطوة.</div></td>
+<td><span class="tag">مختلط ⚠</span><div class="small">الخطوات 2 لـ 5: "السابق" client (<code>return false</code>). 6 و 7 (OTP): مفيش "سابق". 8: زرار "رجوع" بيعمل <code>ClearSessions()</code> + redirect.</div></td>
+<td><span class="tag part">◐ جزئي</span><div class="small">وانت في الخطوات 2 لـ 5 تقدر ترجع لأي خطوة قبلها. من خطوة 6 مفيش "سابق" فالـ nodes مقفولة تلقائي، وزرار "رجوع" في 8 مابيتضغطش لأنه postback.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">بعد خطوة 5 كل حاجة سيرفر و OTP. القفز لقدّام ممكن بين 1 و 5 بس.</div></td></tr><tr data-s1="C" data-sol="Public">
+<td><b>الإدخال المؤقت – استعلام طلب</b><div class="file">D:\Zatca\TemporaryEntrybyCardBook\ZP.TemporaryEntrybyCardBook.SP\CONTROLTEMPLATES\TemporaryEntrybyCardBook\Client\RequestInquiry.ascx</div></td>
+<td><code>ZP.TemporaryEntrybyCardBook.SP.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/2</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">استعلام ثم إرسال OTP.</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">صفحة استعلام (بحث ثم تحقق)، مش wizard. مش هتتفعّل.</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Public">
+<td><b>الإدخال المؤقت – استعلام مستورد</b><div class="file">D:\Zatca\TemporaryEntrybyCardBook\ZP.TemporaryEntrybyCardBook.SP\CONTROLTEMPLATES\TemporaryEntrybyCardBook\Client\ImporterInquiry.ascx</div></td>
+<td><code>ZP.TemporaryEntrybyCardBook.SP.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/2</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">استعلام ثم إرسال OTP.</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">صفحة استعلام (بحث ثم تحقق)، مش wizard. مش هتتفعّل.</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>الازدواج الضريبي – خطاب جديد</b><div class="file">D:\Zatca\DoubleTaxation\ZATCA.SP.DoubleTaxation\WebParts\NewDoubleTaxationLetter\NewDoubleTaxationLetterUserControl.ascx</div></td>
+<td><code>ZATCA.SP.DoubleTaxation.wsp</code><div class="muted">Public</div></td>
+<td class="num">7/7</td>
+<td><span class="tag g">🟢 client</span><div class="small">التنقل client بـ classes <code>.stepN</code>. إضافة صفوف ومرفقات postback جوه الخطوات (14 UpdatePanel).</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-show-all</code>) client. المحرك لازم يستنى الـ animation قبل الضغطة اللي بعدها.</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">ممكن، بس لازم اختبار مع الـ UpdatePanels (الـ DOM بيتعمله render من جديد).</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>الاستشارات الجمركية – إصدار رخصة</b><div class="file">D:\Zatca\CustomsConsulting\ZP.CustomsConsulting.SharePoint\CONTROLTEMPLATES\Zatca\Public\CustomsConsulting\Applicant\LicenseIssuanceRequest.ascx</div></td>
+<td><code>ZP.CustomsConsulting.SharePoint.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/2</td>
+<td><span class="tag g">🟢 client</span><div class="small">"التالي" client (فيه <code>showStep(index)</code> و <code>hdnCurrStepIndex</code>). الباك إند في "حفظ كمسودة" والـ submit بس.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">الـ node بيضغط "السابق" بتاع الصفحة، فالـ <code>hdnCurrStepIndex</code> بيتحدّث صح.</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">سهل: "التالي" client، فالمحرك يقدر يضغطه لقدّام وهيعمل validation و <code>renderSummeryAccordItem()</code> زي المستخدم.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>الاستشارات الجمركية – إلغاء رخصة</b><div class="file">D:\Zatca\CustomsConsulting\ZP.CustomsConsulting.SharePoint\CONTROLTEMPLATES\Zatca\Public\CustomsConsulting\Applicant\CancelLicenseRequest.ascx</div></td>
+<td><code>ZP.CustomsConsulting.SharePoint.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/2</td>
+<td><span class="tag g">🟢 client</span><div class="small">"التالي" client (فيه <code>showStep(index)</code> و <code>hdnCurrStepIndex</code>). الباك إند في "حفظ كمسودة" والـ submit بس.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">الـ node بيضغط "السابق" بتاع الصفحة، فالـ <code>hdnCurrStepIndex</code> بيتحدّث صح.</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">سهل: "التالي" client، فالمحرك يقدر يضغطه لقدّام وهيعمل validation و <code>renderSummeryAccordItem()</code> زي المستخدم.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>الاستشارات الجمركية – تجديد رخصة</b><div class="file">D:\Zatca\CustomsConsulting\ZP.CustomsConsulting.SharePoint\CONTROLTEMPLATES\Zatca\Public\CustomsConsulting\Applicant\LicenseRenewalRequest.ascx</div></td>
+<td><code>ZP.CustomsConsulting.SharePoint.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/2</td>
+<td><span class="tag g">🟢 client</span><div class="small">"التالي" client (فيه <code>showStep(index)</code> و <code>hdnCurrStepIndex</code>). الباك إند في "حفظ كمسودة" والـ submit بس.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">الـ node بيضغط "السابق" بتاع الصفحة، فالـ <code>hdnCurrStepIndex</code> بيتحدّث صح.</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">سهل: "التالي" client، فالمحرك يقدر يضغطه لقدّام وهيعمل validation و <code>renderSummeryAccordItem()</code> زي المستخدم.</div></td></tr><tr data-s1="C" data-sol="Public">
+<td><b>البلاغات CRM – استعلام عن بلاغ</b><div class="file">D:\Zatca\CRM\SC.SharePoint.Internet.CRM\CONTROLTEMPLATES\Zatca\Public\Balagh\Client\List.ascx</div></td>
+<td><code>SC.SharePoint.Internet.CRM.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/2</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">استعلام ثم إرسال OTP.</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">صفحة استعلام (بحث ثم تحقق)، مش wizard. مش هتتفعّل.</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>العضوية – تسجيل مخلص</b><div class="file">D:\Zatca\Membership\ZP.Membership.SharePoint\CONTROLTEMPLATES\Zatca\Public\Membership\RegisterNewBrokerV2UC.ascx</div></td>
+<td><code>zatca.sp.membership.wsp</code><div class="muted">Public</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">من 3 لـ 4: جلب البيانات من التكامل، وإرسال OTP (MOI/SMS/Nafath)، وتسجيل محاولة OTP في الداتابيز (المستورد).</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-show-all</code>) client. لو رجع من خطوة 4 لـ 3 وداس "التالي" تاني، OTP جديد هيتبعت، وده نفس اللي بيحصل النهارده بزرار "السابق".</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">القفز لقدّام لحد الخطوة 3 بس. خطوة 4 (OTP) لازم يدوس "التالي" بنفسه.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>العضوية – تسجيل مخلص (CIAM)</b><div class="file">D:\Zatca\Membership\ZP.Membership.SharePoint\CONTROLTEMPLATES\Zatca\Public\Membership\CIAM\BrokerRegUC.ascx</div></td>
+<td><code>zatca.sp.membership.wsp</code><div class="muted">Public</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">من 3 لـ 4: جلب البيانات من التكامل، وإرسال OTP (MOI/SMS/Nafath)، وتسجيل محاولة OTP في الداتابيز (المستورد).</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-show-all</code>) client. لو رجع من خطوة 4 لـ 3 وداس "التالي" تاني، OTP جديد هيتبعت، وده نفس اللي بيحصل النهارده بزرار "السابق".</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">القفز لقدّام لحد الخطوة 3 بس. خطوة 4 (OTP) لازم يدوس "التالي" بنفسه.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>العضوية – تسجيل مستورد</b><div class="file">D:\Zatca\Membership\ZP.Membership.SharePoint\CONTROLTEMPLATES\Zatca\Public\Membership\RegisterNewImporterUC.ascx</div></td>
+<td><code>zatca.sp.membership.wsp</code><div class="muted">Public</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">من 3 لـ 4: جلب البيانات من التكامل، وإرسال OTP (MOI/SMS/Nafath)، وتسجيل محاولة OTP في الداتابيز (المستورد).</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-show-all</code>) client. لو رجع من خطوة 4 لـ 3 وداس "التالي" تاني، OTP جديد هيتبعت، وده نفس اللي بيحصل النهارده بزرار "السابق".</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">القفز لقدّام لحد الخطوة 3 بس. خطوة 4 (OTP) لازم يدوس "التالي" بنفسه.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>العضوية – تسجيل مستورد (CIAM)</b><div class="file">D:\Zatca\Membership\ZP.Membership.SharePoint\CONTROLTEMPLATES\Zatca\Public\Membership\CIAM\ImporterRegUC.ascx</div></td>
+<td><code>zatca.sp.membership.wsp</code><div class="muted">Public</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">من 3 لـ 4: جلب البيانات من التكامل، وإرسال OTP (MOI/SMS/Nafath)، وتسجيل محاولة OTP في الداتابيز (المستورد).</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-show-all</code>) client. لو رجع من خطوة 4 لـ 3 وداس "التالي" تاني، OTP جديد هيتبعت، وده نفس اللي بيحصل النهارده بزرار "السابق".</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">القفز لقدّام لحد الخطوة 3 بس. خطوة 4 (OTP) لازم يدوس "التالي" بنفسه.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>العضوية – تسجيل وكيل ملاحي</b><div class="file">D:\Zatca\Membership\ZP.Membership.SharePoint\CONTROLTEMPLATES\Zatca\Public\Membership\RegisterShippingAgentUC.ascx</div></td>
+<td><code>zatca.sp.membership.wsp</code><div class="muted">Public</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">من 3 لـ 4: جلب البيانات من التكامل، وإرسال OTP (MOI/SMS/Nafath)، وتسجيل محاولة OTP في الداتابيز (المستورد).</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-show-all</code>) client. لو رجع من خطوة 4 لـ 3 وداس "التالي" تاني، OTP جديد هيتبعت، وده نفس اللي بيحصل النهارده بزرار "السابق".</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">القفز لقدّام لحد الخطوة 3 بس. خطوة 4 (OTP) لازم يدوس "التالي" بنفسه.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>العضوية – تسجيل وكيل ملاحي (CIAM)</b><div class="file">D:\Zatca\Membership\ZP.Membership.SharePoint\CONTROLTEMPLATES\Zatca\Public\Membership\CIAM\ShippingAgentRegUC.ascx</div></td>
+<td><code>zatca.sp.membership.wsp</code><div class="muted">Public</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">من 3 لـ 4: جلب البيانات من التكامل، وإرسال OTP (MOI/SMS/Nafath)، وتسجيل محاولة OTP في الداتابيز (المستورد).</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-show-all</code>) client. لو رجع من خطوة 4 لـ 3 وداس "التالي" تاني، OTP جديد هيتبعت، وده نفس اللي بيحصل النهارده بزرار "السابق".</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">القفز لقدّام لحد الخطوة 3 بس. خطوة 4 (OTP) لازم يدوس "التالي" بنفسه.</div></td></tr><tr data-s1="C" data-sol="Public">
+<td><b>القرار المسبق – استعلام</b><div class="file">D:\Zatca\RulingRequest\ZP.RulingRequest.SharePoint\CONTROLTEMPLATES\Zatca\Public\RulingRequest\Applicant\InquiryRequestUC.ascx</div></td>
+<td><code>Zatca.SP.RulingRequest.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/2</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">استعلام ثم إرسال OTP.</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">صفحة استعلام (بحث ثم تحقق)، مش wizard. مش هتتفعّل.</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>القرار المسبق – طلب جديد</b><div class="file">D:\Zatca\RulingRequest\ZP.RulingRequest.SharePoint\CONTROLTEMPLATES\Zatca\Public\RulingRequest\Applicant\AddRequestUC.ascx</div></td>
+<td><code>Zatca.SP.RulingRequest.wsp</code><div class="muted">Public</div></td>
+<td class="num">5/5</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">1→2: إرسال OTP، والتحقق منه شرط للانتقال (<code>GoToSecondStep</code>). باقي الخطوات client.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client في كل الخطوات. الرجوع لخطوة 1 هيطلب OTP جديد.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بين الخطوات 2 لـ 5 ممكن (client). الرجوع لـ 1 ثم القفز لقدّام ممنوع (OTP).</div></td></tr><tr data-s1="partial" data-sol="Public">
+<td><b>المسافر الدائم – بالجواز</b><div class="file">D:\Zatca\FrequentTraveler\ZP.FrequentTraveler.SP\CONTROLTEMPLATES\ZATCA\Public\FrequentTraveler\AddByPassport.ascx</div></td>
+<td><code>ZP.FrequentTraveler.SP.wsp</code><div class="muted">Public</div></td>
+<td class="num">4/4</td>
+<td><span class="tag o">🟠 postback</span><div class="small">زي الهوية. التحقق من الجواز (<code>PersonDetailsByPassport</code>) زرار جوه الخطوة 1.</div></td>
+<td><span class="tag">مختلط ⚠</span><div class="small">2←3 و 1←2 client (<code>showPreviousStep</code>). من 4 (الملخص) لـ 3 postback (<code>step4BackBtn_Click</code>).</div></td>
+<td><span class="tag part">◐ جزئي</span><div class="small">وانت في الخطوات 2 أو 3 تقدر ترجع. وانت في الملخص (4) الـ nodes مش هتتداس.</div></td>
+<td><span class="tag part">محتاج hook في WSP الخدمة</span><div class="small">زي الهوية.</div></td></tr><tr data-s1="partial" data-sol="Public">
+<td><b>المسافر الدائم – بالهوية</b><div class="file">D:\Zatca\FrequentTraveler\ZP.FrequentTraveler.SP\CONTROLTEMPLATES\ZATCA\Public\FrequentTraveler\AddByNationalId.ascx</div></td>
+<td><code>ZP.FrequentTraveler.SP.wsp</code><div class="muted">Public</div></td>
+<td class="num">3/3</td>
+<td><span class="tag o">🟠 postback</span><div class="small">"التالي" سيرفر: تجهيز المرفقات و <code>MapRequestInfo</code> و <code>BindRequestSummary</code>.</div></td>
+<td><span class="tag">مختلط ⚠</span><div class="small">من 2 لـ 1 client. من 3 (الملخص) لـ 2 postback (<code>step3BackBtn_Click</code> بيعيد تهيئة المرفقات).</div></td>
+<td><span class="tag part">◐ جزئي</span><div class="small">وانت في خطوة 2 تقدر ترجع لـ 1. وانت في الملخص (3) الـ nodes مش هتتداس، لأن "السابق" هناك postback والمحرك مابيضغطش postback.</div></td>
+<td><span class="tag part">محتاج hook في WSP الخدمة</span><div class="small">"التالي" سيرفر، فالقفز لقدّام محتاج hook في الصفحة (WSP الخدمة).</div></td></tr><tr data-s1="C" data-sol="Public">
+<td><b>توريد – طلب استلام معاملة</b><div class="file">D:\Zatca\PublicIAMServices\Zatca.SP.PublicIAMServices\WebParts\Tawreed\Client\NewTranscationReceptionRequest\NewTranscationReceptionRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.PublicIAMServices.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="D" data-sol="Public">
+<td><b>مشاركة البيانات – تعديل طلب</b><div class="file">D:\Zatca\DataSharing\ZP.DataSharing.SharePoint\CONTROLTEMPLATES\ZATCA\Public\DataSharing\UpdateRequest.ascx</div></td>
+<td><code>ZP.DataSharing.SharePoint.wsp</code><div class="muted">Public</div></td>
+<td class="num">9/8</td>
+<td><span class="tag g">🟢 client</span><div class="small">زي الطلب الجديد.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag dd">↔ مستبعد (عدد مختلف)</span><div class="small">9 nodes و 8 خطوات، فالـ node رقم i مش هو الخطوة رقم i. المحرك بيستبعدها تلقائي.</div></td>
+<td><span class="tag part">محتاج hook في WSP الخدمة</span><div class="small">محتاج mapping من الـ node للخطوة جوه الصفحة (WSP الخدمة).</div></td></tr><tr data-s1="full" data-sol="Public">
+<td><b>مشاركة البيانات – طلب جديد</b><div class="file">D:\Zatca\DataSharing\ZP.DataSharing.SharePoint\CONTROLTEMPLATES\ZATCA\Public\DataSharing\AddRequestUC.ascx</div></td>
+<td><code>ZP.DataSharing.SharePoint.wsp</code><div class="muted">Public</div></td>
+<td class="num">9/9</td>
+<td><span class="tag g">🟢 client</span><div class="small">"التالي" client مع <code>Page_ClientValidate</code> لكل خطوة. حفظ كمسودة في كل خطوة، وdropdown واحد AutoPostBack.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">9 خطوات. "السابق" client بيحدّث <code>hdnCurrStepIndex</code> و <code>fieldset.active</code>.</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">ممكن: المحرك يضغط "التالي" خطوة خطوة، ولو validation وقع يقف عند الخطوة دي.</div></td></tr><tr data-s1="D" data-sol="Public">
+<td><b>منطقة الإيداع – طلب جديد</b><div class="file">D:\Zatca\DepositArea\Zatca.SP.DepositArea\WebParts\Client\NewDepositAreaRequest\NewDepositAreaRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.DepositArea.wsp</code><div class="muted">Public</div></td>
+<td class="num">2/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 1 فيها تحقق السجل (MCI) و Nafath و OTP للجوال والإيميل.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag dd">↔ مستبعد (عدد مختلف)</span><div class="small">3 خطوات و 2 nodes بس. مستبعدة تلقائي.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">الخطوات فيها OTP ومفيش تطابق nodes، مش منصوح.</div></td></tr><tr data-s1="C" data-sol="Z.P.Portal">
+<td><b>AEO – تسجيل المشغل الاقتصادي المعتمد</b><div class="file">D:\Zatca\Z.P.Portal\AEO\WebParts\Client\AEONewRegisterationWP\AEONewRegisterationWPUserControl.ascx</div></td>
+<td><code>SC.SharePoint.Internet.AEO.Registeration.wsp</code><div class="muted">Z.P.Portal</div></td>
+<td class="num">8/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="full" data-sol="Z.P.Portal">
+<td><b>FBA – تسجيل رقم مستورد جديد</b><div class="file">D:\Zatca\Z.P.Portal\SC.SharePoint.Internet.Infrastructure\FBA\WebParts\RegisterNewImporterNumber\RegisterNewImporterNumberUserControl.ascx</div></td>
+<td><code>SC.SharePoint.Internet.Infrastructure.wsp</code><div class="muted">Z.P.Portal</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">1→2: جلب بيانات السجل والمستورد من التكامل، ووضع OTP في الـ Session.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client. الرجوع لـ 1 = تكامل و OTP من جديد.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">OTP في أول انتقال.</div></td></tr><tr data-s1="D" data-sol="Z.P.Portal">
+<td><b>FBA – تسجيل مستخدم عام V2</b><div class="file">D:\Zatca\Z.P.Portal\SC.SharePoint.Internet.Infrastructure\FBA\WebParts\RegisterPublicUserV2\RegisterPublicUserV2UserControl.ascx</div></td>
+<td><code>SC.SharePoint.Internet.Infrastructure.wsp</code><div class="muted">Z.P.Portal</div></td>
+<td class="num">4/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">2→3: إرسال SMS OTP للهوية وللجوال.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag dd">↔ مستبعد (عدد مختلف)</span><div class="small">4 nodes و 3 خطوات. مستبعدة تلقائي.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">OTP + مفيش تطابق.</div></td></tr><tr data-s1="full" data-sol="Z.P.Portal">
+<td><b>إتلاف / إعادة تصدير</b><div class="file">D:\Zatca\Z.P.Portal\SC.SharePoint.Internet.EServices\WebParts\DamageORReExportedRequest\ManageDamageORReExportedRequest\ManageDamageORReExportedRequestUserControl.ascx</div></td>
+<td><code>SC.SharePoint.Internet.EServices.wsp</code><div class="muted">Z.P.Portal</div></td>
+<td class="num">3/3</td>
+<td><span class="tag g">🟢 client</span><div class="small">مفيش أي server buttons.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">كله client.</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">أسهل صفحة: كله client.</div></td></tr><tr data-s1="full" data-sol="Z.P.Portal">
+<td><b>فسح بضائع الجهات الحكومية (نسخة EServices)</b><div class="file">D:\Zatca\Z.P.Portal\SC.SharePoint.Internet.EServices\WebParts\GovernmentReleaseGoods\AddGovernmentReleaseGoods\AddGovernmentReleaseGoodsUserControl.ascx</div></td>
+<td><code>SC.SharePoint.Internet.EServices.wsp</code><div class="muted">Z.P.Portal</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">"التالي" في الخطوة 4 (<code>btnNextStep5</code>) <b>بيحفظ الطلب في الداتابيز</b> (<code>SaveNew</code> والبنود والمفوّضين)، يعني ده submit.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client في الخطوات 1 لـ 4. بعد الحفظ مفيش رجوع.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بين 1 و 4 ممكن. "التالي" في 4 ماينفعش يتضغط تلقائي أبدًا (طلب مكرر).</div></td></tr><tr data-s1="full" data-sol="Z.P.Portal">
+<td><b>فسح بضائع الجهات الحكومية (نسخة GRG)</b><div class="file">D:\Zatca\Z.P.Portal\GRG\WebParts\AddGovernmentReleaseGoods\AddGovernmentReleaseGoodsUserControl.ascx</div></td>
+<td><code>SC.SharePoint.Internet.GovernmentReleaseGoods.wsp</code><div class="muted">Z.P.Portal</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">"التالي" في الخطوة 4 (<code>btnNextStep5</code>) <b>بيحفظ الطلب في الداتابيز</b> (<code>SaveNew</code> والبنود والمفوّضين)، يعني ده submit.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client في الخطوات 1 لـ 4. بعد الحفظ مفيش رجوع.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بين 1 و 4 ممكن. "التالي" في 4 ماينفعش يتضغط تلقائي أبدًا (طلب مكرر).</div></td></tr><tr data-s1="full" data-sol="Z.P.Refund">
+<td><b>استرداد المستورد</b><div class="file">D:\Zatca\Z.P.Refund\ImporterRefund\Zatca.SP.ImporterRefunds\WebParts\Client\SubmitRefundRequest\SubmitRefundRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.ImporterRefunds.wsp</code><div class="muted">Z.P.Refund</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 2: <code>CheckDelegation</code> وفحص الطلبات السابقة على البيان.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">زي استرداد الخليج.</div></td></tr><tr data-s1="full" data-sol="Z.P.Refund">
+<td><b>استرداد دول الخليج (GCC)</b><div class="file">D:\Zatca\Z.P.Refund\GCCRefundRequest\Zatca.SP.GCCRefundRequests\Webparts\Client\AddRefundRequestWP\AddRefundRequestWPUserControl.ascx</div></td>
+<td><code>Zatca.SP.GCCRefundRequests.wsp</code><div class="muted">Z.P.Refund</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 2: فحص طلب سابق في الداتابيز، و Declaration REST، و Nebras.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-primary previous</code>) client.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بعد فحص البيان لازم "التالي" يدوي.</div></td></tr><tr data-s1="full" data-sol="Z.P.Refund">
+<td><b>الاسترداد الموحّد – جمركي</b><div class="file">D:\Zatca\Z.P.Refund\UnifiedImporterRefund\Zatca.SP.UnifiedImporterRefund\Webparts\Client\Customs\AddCustomsRefundRequest\AddCustomsRefundRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.UnifiedImporterRefund.wsp</code><div class="muted">Z.P.Refund</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 1: فحص التفويض والبيان، وبعدها <code>DisableControls()</code> بيقفل حقول الخطوة 1.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">بيشتغل، بس لو رجع لخطوة 1 هيلاقي الحقول مقفولة (نفس اللي بيحصل بزرار "السابق" النهارده). <b>مقترح:</b> نحطها في denylist للخطوة 1.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">الحقول بتتقفل بعد الفحص.</div></td></tr><tr data-s1="full" data-sol="Z.P.Refund">
+<td><b>الاسترداد الموحّد – خليجي</b><div class="file">D:\Zatca\Z.P.Refund\UnifiedImporterRefund\Zatca.SP.UnifiedImporterRefund\Webparts\Client\GCC\AddGCCRefundRequest\AddGCCRefundRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.UnifiedImporterRefund.wsp</code><div class="muted">Z.P.Refund</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 1: فحص طلب سابق، وبيانات المستورد، و GCC refund filters.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بعد الفحص لازم "التالي" يدوي.</div></td></tr><tr data-s1="full" data-sol="Z.P.Broker">
+<td><b>تكامل المخلصين – تعديل طلب</b><div class="file">Z.P.Broker.zip → BrokerIntegration/Z.P.BrokerIntegration/Webparts/Client/UpdateRequestWp/UpdateRequestWpUserControl.ascx</div></td>
+<td><code>Z.P.BrokerIntegration.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/2</td>
+<td><span class="tag g">🟢 client</span><div class="small">client. الباك إند في حفظ كمسودة والـ submit.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">خطوتين بس، client.</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">سهل.</div></td></tr><tr data-s1="full" data-sol="Z.P.Broker">
+<td><b>تكامل المخلصين – طلب جديد</b><div class="file">Z.P.Broker.zip → BrokerIntegration/Z.P.BrokerIntegration/Webparts/Client/AddNewRequestWp/AddNewRequestWpUserControl.ascx</div></td>
+<td><code>Z.P.BrokerIntegration.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/2</td>
+<td><span class="tag g">🟢 client</span><div class="small">client. الباك إند في حفظ كمسودة والـ submit.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">خطوتين بس، client.</div></td>
+<td><span class="tag ok">تلقائي من المركز</span><div class="small">سهل.</div></td></tr><tr data-s1="C" data-sol="Z.P.Broker">
+<td><b>رخص المخلصين – إضافة فرع</b><div class="file">Z.P.Broker.zip → BrokerLicence/Zatca.SP.BrokerLicence/WebParts/Client/AddNewBranchRequest/AddNewBranchRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.BrokerLicence.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.Broker">
+<td><b>رخص المخلصين – إضافة موظف</b><div class="file">Z.P.Broker.zip → BrokerLicence/Zatca.SP.BrokerLicence/WebParts/Client/AddEmployeeRequest/AddEmployeeRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.BrokerLicence.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.Broker">
+<td><b>رخص المخلصين – إلغاء رخصة</b><div class="file">Z.P.Broker.zip → BrokerLicence/Zatca.SP.BrokerLicence/WebParts/Client/CancelLicenceRequest/CancelLicenceRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.BrokerLicence.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.Broker">
+<td><b>رخص المخلصين – إلغاء فرع</b><div class="file">Z.P.Broker.zip → BrokerLicence/Zatca.SP.BrokerLicence/WebParts/Client/CancelBranchRequest/CancelBranchRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.BrokerLicence.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.Broker">
+<td><b>رخص المخلصين – إلغاء موظف</b><div class="file">Z.P.Broker.zip → BrokerLicence/Zatca.SP.BrokerLicence/WebParts/Client/CancelEmployeeRequest/CancelEmployeeRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.BrokerLicence.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.Broker">
+<td><b>رخص المخلصين – الرصيد</b><div class="file">Z.P.Broker.zip → BrokerLicence/Zatca.SP.BrokerLicence/WebParts/Client/BalanceWP/BalanceWPUserControl.ascx</div></td>
+<td><code>Zatca.SP.BrokerLicence.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.Broker">
+<td><b>رخص المخلصين – تجديد بطاقة دخول</b><div class="file">Z.P.Broker.zip → BrokerLicence/Zatca.SP.BrokerLicence/WebParts/Client/RenewEntryCardRequest/RenewEntryCardRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.BrokerLicence.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.Broker">
+<td><b>رخص المخلصين – تجديد رخصة</b><div class="file">Z.P.Broker.zip → BrokerLicence/Zatca.SP.BrokerLicence/WebParts/Client/RenewLicenceRequest/RenewLicenceRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.BrokerLicence.wsp</code><div class="muted">Z.P.Broker</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.FF">
+<td><b>وكلاء الشحن – إضافة مفوّضين</b><div class="file">Z.P.FF.zip → FreightForwarder/ZATCA.SP.FreightForwarder/WebParts/Client/Internal/AddDelegatesRequestWP/AddDelegatesRequestWPUserControl.ascx</div></td>
+<td><code>ZATCA.SP.FreightForwarder.wsp</code><div class="muted">Z.P.FF</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="full" data-sol="Z.P.FF">
+<td><b>وكلاء الشحن – تسجيل جديد</b><div class="file">Z.P.FF.zip → FreightForwarder/ZATCA.SP.FreightForwarder/WebParts/Client/Public/NewRegisterationsWP/NewRegisterationsWPUserControl.ascx</div></td>
+<td><code>ZATCA.SP.FreightForwarder.wsp</code><div class="muted">Z.P.FF</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 1: MCI <code>GetCRDetails</code>. الخطوة 2: إرسال SMS OTP وفحص الإيميل والهوية في الداتابيز.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" (<code>btn-show-all</code>) client.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">تكامل و OTP.</div></td></tr><tr data-s1="full" data-sol="Z.P.Gov">
+<td><b>الإعفاء الحكومي – طلب جديد</b><div class="file">Z.P.Gov.zip → Exemption/ZP.Exemption.SP/CONTROLTEMPLATES/GovernmentalExemption/Client/AddRequest.ascx</div></td>
+<td><code>ZP.Exemption.SP.wsp</code><div class="muted">Z.P.Gov</div></td>
+<td class="num">6/6</td>
+<td><span class="tag o">🟠 postback</span><div class="small">2→3 سيرفر (<code>btnNextStep2</code> + <code>setWizardStep</code> + <code>hdnWizardStep</code>). البحث عن المستورد والبنود أزرار جوه الخطوة.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client عن طريق <code>setWizardStep</code>، فالـ <code>hdnWizardStep</code> بيتحدّث.</div></td>
+<td><span class="tag part">محتاج hook في WSP الخدمة</span><div class="small">2→3 postback، فالقفز لقدّام محتاج hook.</div></td></tr><tr data-s1="full" data-sol="Z.P.Gov">
+<td><b>الإعفاء الحكومي – معلومات إضافية</b><div class="file">Z.P.Gov.zip → Exemption/ZP.Exemption.SP/CONTROLTEMPLATES/GovernmentalExemption/Client/RequestAdditionalInformation.ascx</div></td>
+<td><code>ZP.Exemption.SP.wsp</code><div class="muted">Z.P.Gov</div></td>
+<td class="num">6/6</td>
+<td><span class="tag o">🟠 postback</span><div class="small">2→3 سيرفر (<code>btnNextStep2</code> + <code>setWizardStep</code> + <code>hdnWizardStep</code>). البحث عن المستورد والبنود أزرار جوه الخطوة.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client عن طريق <code>setWizardStep</code>، فالـ <code>hdnWizardStep</code> بيتحدّث.</div></td>
+<td><span class="tag part">محتاج hook في WSP الخدمة</span><div class="small">2→3 postback، فالقفز لقدّام محتاج hook.</div></td></tr><tr data-s1="stop" data-sol="Z.P.Gov">
+<td><b>التعرفة – طلب جهة حكومية</b><div class="file">Z.P.Gov.zip → Tarrif/ZP.Tarrif.SP/CONTROLTEMPLATES/Zatca/Gov/Tariff/GovUser/AddRequest.ascx</div></td>
+<td><code>ZP.Tarrif.SP.wsp</code><div class="muted">Z.P.Gov</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">1→2 و 2→3: جلب تفاصيل البنود من الخدمة (<code>GetItemDetails</code>) وبناء الملخص والمرفقات في الـ ViewState.</div></td>
+<td><span class="tag">postback ⚠</span><div class="small">"السابق" postback (<code>btnPreviousStep1_Click</code>, <code>btnPreviousStep2_Click</code>): بيرجّع البحث والبنود من الـ ViewState ويعمل <code>DataBind</code>.</div></td>
+<td><span class="tag stop">⛔ مش هيتفعّل</span><div class="small">المحرك مابيضغطش زرار postback، فالـ nodes مش هتتفعّل خالص في الصفحة دي.</div></td>
+<td><span class="tag part">محتاج hook في WSP الخدمة</span><div class="small">محتاج hook في WSP الخدمة، والرجوع من 3 لـ 1 محتاج postback مرتين أو method جديدة.</div></td></tr><tr data-s1="C" data-sol="Z.P.Inquires">
+<td><b>إعفاء رسوم التخزين</b><div class="file">Z.P.Inquires.zip → InquiryBrokerandImporter/Zatca.SP.InquiryBrokerandImporter/WebParts/StorageExemptionFees/NewRequestSEF/NewRequestSEFUserControl.ascx</div></td>
+<td><code>Zatca.SP.InquiryBrokerandImporter.wsp</code><div class="muted">Z.P.Inquires</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="stop" data-sol="Z.P.Inquires">
+<td><b>التسوية (الاستعلامات العامة)</b><div class="file">Z.P.Inquires.zip → PublicInquiries/Zatca.SP.PublicInquiries/WebParts/Settlement/NewSettlementRequest/NewSettlementRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.PublicInquiries.wsp</code><div class="muted">Z.P.Inquires</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">1→2: تكامل <code>LegalLawsuit.GetLegalLawsuitDetails</code>.</div></td>
+<td><span class="tag">redirect / reset ⛔</span><div class="small">"السابق" (<code>btnBack_Click</code>) بيعمل redirect لطلب جديد، يعني بيبدأ من الأول.</div></td>
+<td><span class="tag stop">⛔ مش هيتفعّل</span><div class="small">الـ nodes مش هتتفعّل. لو اتفعّلت هتبقى "ابدأ من الأول"، ومش ده المطلوب.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">الرجوع نفسه reset.</div></td></tr><tr data-s1="D" data-sol="Z.P.MultiRole">
+<td><b>إيراد – تعديل طلب إتلاف</b><div class="file">Z.P.MultiRole.zip → Erad/ZATCA.SP.Erad/WebParts/Request/UpdateDestructionRequest/UpdateDestructionRequestUserControl.ascx</div></td>
+<td><code>ZATCA.SP.Erad.wsp</code><div class="muted">Z.P.MultiRole</div></td>
+<td class="num">2/1</td>
+<td><span class="tag n">—</span><div class="small">خطوة واحدة فعليًا، والـ node التاني للتأكيد.</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag dd">↔ مستبعد (عدد مختلف)</span><div class="small">2 nodes وخطوة واحدة. مفيش حاجة يترجع لها أصلًا.</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="D" data-sol="Z.P.MultiRole">
+<td><b>إيراد – طلب جديد</b><div class="file">Z.P.MultiRole.zip → Erad/ZATCA.SP.Erad/WebParts/Request/CreateRequest/CreateRequestUserControl.ascx</div></td>
+<td><code>ZATCA.SP.Erad.wsp</code><div class="muted">Z.P.MultiRole</div></td>
+<td class="num">2/1</td>
+<td><span class="tag n">—</span><div class="small">خطوة واحدة فعليًا، والـ node التاني للتأكيد.</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag dd">↔ مستبعد (عدد مختلف)</span><div class="small">2 nodes وخطوة واحدة. مفيش حاجة يترجع لها أصلًا.</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="D" data-sol="Z.P.MultiRole">
+<td><b>إيراد – موقع الإتلاف</b><div class="file">Z.P.MultiRole.zip → Erad/ZATCA.SP.Erad/WebParts/DestructionSite/Client/DestructionSiteWP/DestructionSiteWPUserControl.ascx</div></td>
+<td><code>ZATCA.SP.Erad.wsp</code><div class="muted">Z.P.MultiRole</div></td>
+<td class="num">2/1</td>
+<td><span class="tag n">—</span><div class="small">خطوة واحدة فعليًا، والـ node التاني للتأكيد.</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag dd">↔ مستبعد (عدد مختلف)</span><div class="small">2 nodes وخطوة واحدة. مفيش حاجة يترجع لها أصلًا.</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="full" data-sol="Z.P.MultiRole">
+<td><b>اتفاقية التسعير المسبق (APA)</b><div class="file">Z.P.MultiRole.zip → AdvancePricingAgreement/ZP.AdvancePricingAgreement.SharePoint/CONTROLTEMPLATES/Zatca/MultiRole/APA/Taxpayer/CreateRequest.ascx</div></td>
+<td><code>ZP.AdvancePricingAgreement.SharePoint.wsp</code><div class="muted">Z.P.MultiRole</div></td>
+<td class="num">4/4</td>
+<td><span class="tag o">🟠 postback</span><div class="small">1→2 سيرفر: بيجمع الأطراف من الـ repeaters ويعمل <code>DataBind</code>.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag part">محتاج hook في WSP الخدمة</span><div class="small">1→2 postback.</div></td></tr><tr data-s1="D" data-sol="Z.P.MultiRole">
+<td><b>استرداد الضريبة الانتقائية</b><div class="file">Z.P.MultiRole.zip → ExciseTaxRefund/ExciseTaxRefund.SP/CONTROLTEMPLATES/Zatca/MultiRole/ExciseTaxRefund/Client/CreateRequestUC.ascx</div></td>
+<td><code>ExciseTaxRefund.SP.wsp</code><div class="muted">Z.P.MultiRole</div></td>
+<td class="num">2/1</td>
+<td><span class="tag n">—</span><div class="small">خطوة واحدة فعليًا، والـ node التاني للتأكيد.</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag dd">↔ مستبعد (عدد مختلف)</span><div class="small">2 nodes وخطوة واحدة. مفيش حاجة يترجع لها أصلًا.</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.MultiRole">
+<td><b>الضمان الموحّد – تسجيل ضمانات بنكية</b><div class="file">Z.P.MultiRole.zip → UnifiedGuarantee/ZP.UnifiedGuarantee.SP/CONTROLTEMPLATES/Zatca/MultiRole/UnifiedGuarantee/Broker/RegisterBankGuaranees/RegisterBankGuaranteesUC.ascx</div></td>
+<td><code>ZP.UnifiedGuarantee.SP.wsp</code><div class="muted">Z.P.MultiRole</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.O">
+<td><b>اعتراض جزاءات مستورد</b><div class="file">Z.P.O.zip → ObjImpBrkr/Frnt/WebParts/AddImporterPenaltiesRequestsWP/AddImporterPenaltiesRequestsWPUserControl.ascx</div></td>
+<td><code>EServices.Objections.ImporterandBroker.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.O">
+<td><b>اعتراض غرامات مخلص</b><div class="file">Z.P.O.zip → ObjImpBrkr/Frnt/WebParts/AddBrokerFinesRequestsWP/AddObjectionBrokerFinesRequestsWPUserControl.ascx</div></td>
+<td><code>EServices.Objections.ImporterandBroker.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.O">
+<td><b>اعتراض غرامات مستورد</b><div class="file">Z.P.O.zip → ObjImpBrkr/Frnt/WebParts/AddImporterFinesRequestsWP/AddObjectionImporterFinesRequestsWPUserControl.ascx</div></td>
+<td><code>EServices.Objections.ImporterandBroker.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.O">
+<td><b>اعتراضات الاسترداد الموحّد – جمركي</b><div class="file">Z.P.O.zip → UnifiedRefundObjections/Zatca.SP.UnifiedRefundObjections/WebParts/CustomsClient/SubmitCustomsObjectionRequest/SubmitCustomsObjectionRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.UnifiedRefundObjections.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="C" data-sol="Z.P.O">
+<td><b>اعتراضات الاسترداد الموحّد – خليجي</b><div class="file">Z.P.O.zip → UnifiedRefundObjections/Zatca.SP.UnifiedRefundObjections/WebParts/GCCClient/SubmitGCCObjectionRequest/SubmitGCCObjectionRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.UnifiedRefundObjections.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">2/0</td>
+<td><span class="tag n">—</span><div class="small">الـ stepper للعرض بس (مفيش خطوات <code>fieldset</code>).</div></td>
+<td><span class="tag">—</span><div class="small">—</div></td>
+<td><span class="tag cc">— عرض بس / استعلام</span><div class="small">مفيش خطوات يترجع لها. المحرك مابيتفعّلش (عدد الـ nodes ≠ الخطوات).</div></td>
+<td><span class="tag cc">لا ينطبق</span><div class="small">لا ينطبق.</div></td></tr><tr data-s1="full" data-sol="Z.P.O">
+<td><b>التسوية – استرداد</b><div class="file">Z.P.O.zip → Settlement/Zatca.SP.Settlement/WebParts/AddRefundSTRequest/AddRefundSTRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.Settlement.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 2 (<code>btnGetObjection</code>): جلب الاعتراض من الداتابيز.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بعد جلب الاعتراض لازم "التالي" يدوي.</div></td></tr><tr data-s1="full" data-sol="Z.P.O">
+<td><b>التسوية – جزاءات مستورد</b><div class="file">Z.P.O.zip → Settlement/Zatca.SP.Settlement/WebParts/AddImporterPenaltiesSTRequest/AddImporterPenaltiesSTRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.Settlement.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 2 (<code>btnGetObjection</code>): جلب الاعتراض من الداتابيز.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بعد جلب الاعتراض لازم "التالي" يدوي.</div></td></tr><tr data-s1="full" data-sol="Z.P.O">
+<td><b>التسوية – غرامات مخلص</b><div class="file">Z.P.O.zip → Settlement/Zatca.SP.Settlement/WebParts/AddBrokerFinesSTRequest/AddBrokerFinesSTRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.Settlement.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 2 (<code>btnGetObjection</code>): جلب الاعتراض من الداتابيز.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بعد جلب الاعتراض لازم "التالي" يدوي.</div></td></tr><tr data-s1="full" data-sol="Z.P.O">
+<td><b>التسوية – غرامات مستورد</b><div class="file">Z.P.O.zip → Settlement/Zatca.SP.Settlement/WebParts/AddImporterFinesSTRequest/AddImporterFinesSTRequestUserControl.ascx</div></td>
+<td><code>Zatca.SP.Settlement.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 2 (<code>btnGetObjection</code>): جلب الاعتراض من الداتابيز.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بعد جلب الاعتراض لازم "التالي" يدوي.</div></td></tr><tr data-s1="full" data-sol="Z.P.O">
+<td><b>نظام الاعتراضات – عام</b><div class="file">Z.P.O.zip → ZP.ObjectionsSystem/ZP.ObjectionsSystem.SP/WebParts/Submissions/Public/SubmitPublicObjReq/SubmitPublicObjReqUserControl.ascx</div></td>
+<td><code>ZP.ObjectionsSystem.SP.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">4/4</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">الخطوة 1: استعلام المخالفات. الخطوة 2: إرسال وتأكيد OTP للجوال والإيميل.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag stop">مش منصوح</span><div class="small">OTP.</div></td></tr><tr data-s1="full" data-sol="Z.P.O">
+<td><b>نظام الاعتراضات – عميل</b><div class="file">Z.P.O.zip → ZP.ObjectionsSystem/ZP.ObjectionsSystem.SP/WebParts/Submissions/Client/SubmitClientObjReq/SubmitClientObjReqUserControl.ascx</div></td>
+<td><code>ZP.ObjectionsSystem.SP.wsp</code><div class="muted">Z.P.O</div></td>
+<td class="num">3/3</td>
+<td><span class="tag r">🔴 action حقيقي</span><div class="small">1→2: استعلام المخالفات والحجوزات من التكامل.</div></td>
+<td><span class="tag">client</span><div class="small">"السابق" client (<code>return false</code> / <code>type=button</code>).</div></td>
+<td><span class="tag ok">✅ هيشتغل كامل</span><div class="small">"السابق" client.</div></td>
+<td><span class="tag part">جزئي (لحد خطوة الـ action)</span><div class="small">بعد الاستعلام لازم "التالي" يدوي.</div></td></tr></tbody></table></div>
+<p class="muted" id="cnt"></p></section>
+
+<section id="excl"><h2>المستبعد وليه</h2>
+<div class="two"><div class="card"><h4>↔ عدد الـ nodes مش زي عدد الخطوات (7)</h4><p>المحرك بيتأكد إن عدد الـ <code>li</code> = عدد الـ <code>fieldset</code>. لو لأ، مابيتفعّلش، لأن الـ node رقم i مش هو الخطوة رقم i. دول: مشاركة البيانات (تعديل)، منطقة الإيداع، FBA مستخدم عام V2، إيراد (3)، الضريبة الانتقائية. في إيراد والانتقائية فيه خطوة واحدة فعليًا، فمفيش رجوع أصلًا.</p></div>
+<div class="card"><h4>— stepper للعرض بس أو استعلام (23)</h4><p>19 صفحة الـ stepper فيها شكل بس من غير خطوات: رخص المخلصين (8)، الاعتراضات (5)، أشعمات، توريد، AEO، إعفاء رسوم التخزين، الضمان الموحّد، وكلاء الشحن – مفوّضين. و4 صفحات استعلام (بحث ثم OTP): البلاغات، استعلام القرار المسبق، واستعلامين في الإدخال المؤقت. المحرك مش هيتفعّل فيهم لوحده.</p></div></div>
+<div class="note"><b>جباية (Angular):</b> مش من ضمن الـ 71. الـ stepper بتاعها مختلف (<code>step-anchor</code>) وجوه bundle متكمبل. السكريبت المركزي مش هيوصله، ومحتاج تعديل في سورس الـ Angular و build جديد.</div></section>
+
+<section id="test"><h2>النشر والاختبار</h2>
+<div class="two"><div class="card"><h4>النشر</h4><ul>
+<li>WSP واحدة: <code>RM.NewMasterPage.wsp</code>، تتبني من <b>نفس نسخة production</b> + التغيير ده بس، وتتقارن بالنسخة الحالية قبل النشر.</li>
+<li>رقم version على السكريبت (<code>?v=</code>) عشان كاش <code>_layouts</code>.</li>
+<li><b>Kill switch:</b> flag نطفي بيه المحرك من غير deploy.</li>
+<li><b>Denylist</b> بالـ URL أو بالخطوة للاحتياط (مثلًا الاسترداد الموحّد الجمركي خطوة 1).</li>
+<li>التأكد إن <code>SCRevamp.master</code> هو الـ master الشغال فعلًا على كل site collection.</li></ul></div>
+<div class="card"><h4>الاختبار لكل صفحة من الـ 39 (كامل + جزئي)</h4><ul>
+<li>رجوع خطوة واحدة، ورجوع أكتر من خطوة بضغطة واحدة.</li>
+<li>بعد الرجوع: الـ nodes اللي بعد الحالية مش clickable، و"التالي" بيعمل validation.</li>
+<li>رجوع بعد postback أو UpdatePanel (زي إضافة صف أو مرفق).</li>
+<li>رجوع بعد validation error.</li>
+<li>الصفحات الـ 🔴: الرجوع قبل خطوة الـ OTP والضغط على "التالي" تاني (rate limit).</li>
+<li>عربي وإنجليزي، والـ keyboard (Tab ثم Enter).</li>
+<li>الصفحتين اللي مش هيتفعّلوا: التأكد إن الـ nodes مش clickable.</li></ul></div></div>
+<p class="muted">ملاحظة: التحليل ده من قراية الكود. أسماء بعض الخطوات عامة ("الخطوة 3")، وسلوك كل صفحة لازم يتأكد في الاختبار.</p>
+</section>
+</main>
+<script>
+(function(){
+ var f='all', rows=[].slice.call(document.querySelectorAll('#t tbody tr'));
+ function apply(){ var s=document.getElementById('solf').value, q=document.getElementById('q').value.trim().toLowerCase(), n=0;
+  rows.forEach(function(r){ var ok=(f==='all'||r.dataset.s1===f)&&(!s||r.dataset.sol===s)&&(!q||r.textContent.toLowerCase().indexOf(q)>-1); r.style.display=ok?'':'none'; if(ok)n++; });
+  document.getElementById('cnt').textContent='معروض '+n+' من '+rows.length+' صفحة'; }
+ [].forEach.call(document.querySelectorAll('.filters button'),function(b){ b.onclick=function(){ [].forEach.call(document.querySelectorAll('.filters button'),function(x){x.classList.remove('on')}); b.classList.add('on'); f=b.dataset.f; apply(); }; });
+ document.getElementById('solf').onchange=apply; document.getElementById('q').oninput=apply; apply();
+})();
+(function(){
+ var names=['بيانات الطلب','بيانات المنشأة','التحقق (OTP)','المرفقات','الملخص'];
+ var info=['client: validation بس.','"التالي" هنا postback: السيرفر بيجيب بيانات السجل (تكامل) ويبعت OTP.','"التالي" هنا بيتحقق من الـ OTP.','client: رفع مرفقات.','آخر خطوة: "إرسال الطلب".'];
+ var cur=0,max=0,mode='back',otp=0,busy=false;
+ var lis=[].slice.call(document.querySelectorAll('#pb li')), log=document.getElementById('log');
+ function L(t,c){ var d=document.createElement('div'); if(c)d.className=c; d.textContent='› '+t; log.appendChild(d); log.scrollTop=log.scrollHeight; }
+ function render(){
+  lis.forEach(function(li,i){ li.className=''; if(i<cur)li.classList.add('done'); if(i===cur)li.classList.add('cur');
+   if(mode==='full'&&i>cur&&i<=max)li.classList.add('reach');
+   var c=!busy&&(mode==='back'?i<cur:(i!==cur&&i<=max)); if(c)li.classList.add('click');
+   if(c){li.setAttribute('role','button');li.tabIndex=0;}else{li.removeAttribute('role');li.removeAttribute('tabindex');}
+   if(i===cur)li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); });
+  document.getElementById('box').innerHTML='<b>خطوة '+(cur+1)+': '+names[cur]+'</b><div class="small">'+info[cur]+'</div>';
+  document.getElementById('prev').disabled=busy||cur===0; document.getElementById('next').disabled=busy||cur===4; }
+ function next(auto){ var p=auto?'المحرك ضغط "التالي": ':'"التالي": ';
+  if(cur===1){ otp++; L(p+'تكامل السجل + إرسال OTP رقم '+otp, otp>1?'w':''); if(otp>1)L('⚠ OTP اتبعت تاني (ممكن يخبط في الـ rate limit)','w'); }
+  else if(cur===2) L(p+'التحقق من الـ OTP ✓');
+  else L(p+'validation خطوة '+(cur+1)+' ✓');
+  cur++; if(cur>max)max=cur; render(); }
+ function prev(auto){ L((auto?'المحرك ضغط "السابق" بتاع الصفحة':'المستخدم ضغط "السابق"')+' ← خطوة '+cur); cur--; if(mode==='back')max=cur; render(); }
+ function go(t){ if(busy||t===cur)return; busy=true; var back=t<cur; L('ضغط على node '+(t+1)+' ('+(back?'رجوع ':'قدّام ')+Math.abs(cur-t)+' خطوة)','k'); render();
+  (function step(){ if(cur===t){ busy=false; if(mode==='back')L('وصل. الخطوات بعد '+(t+1)+' رجعت "مش متعملة"، ولازم "التالي" عشان يكمل.','k'); else L('وصل.','k'); render(); return; }
+   if(back) prev(true);
+   else { if(cur===1){ L('⛔ المحرك وقف: "التالي" هنا بيبعت OTP، لازم المستخدم يدوسه بنفسه','e'); busy=false; render(); return; } next(true); }
+   setTimeout(step,650); })(); }
+ lis.forEach(function(li,i){ li.onclick=function(){ if(li.classList.contains('click'))go(i); }; li.onkeydown=function(e){ if((e.key==='Enter'||e.key===' ')&&li.classList.contains('click')){e.preventDefault();go(i);} }; });
+ document.getElementById('next').onclick=function(){next(false)}; document.getElementById('prev').onclick=function(){prev(false)};
+ document.getElementById('reset').onclick=function(){cur=0;max=0;otp=0;log.innerHTML='';L('بداية جديدة');render();};
+ function setMode(m){ if(busy)return; mode=m; document.getElementById('mBack').classList.toggle('on',m==='back'); document.getElementById('mFull').classList.toggle('on',m==='full');
+  if(m==='back')max=cur; L(m==='back'?'الطريقة: الرجوع فقط':'الطريقة: التنقل الكامل (لورا ولقدّام لحد أبعد خطوة اتوصلت)','k'); render(); }
+ document.getElementById('mBack').onclick=function(){setMode('back')}; document.getElementById('mFull').onclick=function(){setMode('full')};
+ L('دوس "التالي" لحد خطوة 4، وبعدين دوس على node 1'); render();
+})();
+</script></body></html>
